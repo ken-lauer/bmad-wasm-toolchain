@@ -25,8 +25,10 @@ compiles the Fortran of R and its packages with:
   development branch, which every release is that far behind: LLVM's own `release/23.x` is too.
   Against the releases it is 24 commits behind `llvmorg-23.1.5`.
 
-The patches in `patches/` are what Bmad needed on top. None of this is in LLVM yet, so a newer
-flang means waiting for the fork to move to it, or moving these eleven changes ourselves.
+The patches in `patches/` are what Bmad needed on top. Almost none of this is in LLVM yet, though
+several pull requests there cover parts of it: `patches/README.md` lists them for each change.
+Until they are merged, a newer flang means waiting for the fork to move to it, or moving these
+eleven changes ourselves.
 
 ## Using a release
 
