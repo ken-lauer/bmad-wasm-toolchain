@@ -51,6 +51,9 @@ emcc prog.o $T/prefix/lib/liblapack.a $T/prefix/lib/libblas.a $T/wasm/lib/libfla
 node prog.js
 ```
 
+The Linux compiler needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10) and
+nothing else from the system. There is no macOS compiler in the releases: build it from source.
+
 Emscripten has to be installed, in the version that `bmad-wasm-toolchain/share/VERSION` names:
 objects of different Emscripten versions do not always link.
 
