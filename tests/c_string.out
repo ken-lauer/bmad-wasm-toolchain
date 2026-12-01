@@ -1,0 +1,5 @@
+ 4 5
+ from C
+ f_show: C calls Fortran
+ 2 3
+ 3

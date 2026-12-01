@@ -1,0 +1,78 @@
+diff --git a/flang/include/flang/ISO_Fortran_binding.h b/flang/include/flang/ISO_Fortran_binding.h
+index 5943e8428..d2a94c617 100644
+--- a/flang/include/flang/ISO_Fortran_binding.h
++++ b/flang/include/flang/ISO_Fortran_binding.h
+@@ -40,7 +40,8 @@ typedef unsigned char CFI_rank_t;
+ /* This type is probably larger than a default Fortran INTEGER
+  * and should be used for all array indexing and loop bound calculations.
+  */
+-typedef long CFI_index_t;
++/* int, not long: both are 32 bits in wasm32, but only int is the same where the compiler is built. */
++typedef int CFI_index_t;
+ 
+ typedef unsigned char CFI_attribute_t;
+ #define CFI_attribute_pointer 1
+diff --git a/flang/include/flang/Optimizer/Builder/Runtime/RTBuilder.h b/flang/include/flang/Optimizer/Builder/Runtime/RTBuilder.h
+index 11d7a6c60..1afe82ec8 100644
+--- a/flang/include/flang/Optimizer/Builder/Runtime/RTBuilder.h
++++ b/flang/include/flang/Optimizer/Builder/Runtime/RTBuilder.h
+@@ -28,6 +28,7 @@
+ #include "llvm/ADT/STLExtras.h"
+ #include "llvm/ADT/SmallVector.h"
+ #include <cstdint>
++#include <type_traits>
+ 
+ #ifdef _MSC_VER
+ // On Windows* OS GetCurrentProcessId returns DWORD aka uint32_t
+@@ -298,7 +299,11 @@ constexpr TypeBuilderFunc getModel<void **>() {
+ template <>
+ constexpr TypeBuilderFunc getModel<long>() {
+   return [](mlir::MLIRContext *context) -> mlir::Type {
+-    return mlir::IntegerType::get(context, 8 * 4);
++    // The runtime is compiled for wasm32, where long is 32 bits. But where
++    // the compiler is built (EG Linux), long may also be what std::int64_t
++    // is, which the runtime interface uses a lot and long hardly at all.
++    return mlir::IntegerType::get(
++        context, std::is_same_v<std::int64_t, long> ? 64 : 32);
+   };
+ }
+ template <>
+diff --git a/flang/include/flang/Runtime/io-api.h b/flang/include/flang/Runtime/io-api.h
+index d23b260d2..f1ca0344c 100644
+--- a/flang/include/flang/Runtime/io-api.h
++++ b/flang/include/flang/Runtime/io-api.h
+@@ -36,7 +36,9 @@ static constexpr ExternalUnit DefaultInputUnit{FORTRAN_DEFAULT_INPUT_UNIT};
+ 
+ // INQUIRE specifiers are encoded as simple base-26 packings of
+ // the spellings of their keywords.
+-using InquiryKeywordHash = std::uint64_t;
++// Not std::uint64_t: where that is unsigned long (EG Linux) the compiler cannot
++// tell it from std::size_t, which is 32 bits in the wasm32 runtime.
++using InquiryKeywordHash = unsigned long long;
+ constexpr InquiryKeywordHash HashInquiryKeyword(const char *p) {
+   InquiryKeywordHash hash{1};
+   while (char ch{*p++}) {
+diff --git a/flang/include/flang/Runtime/temporary-stack.h b/flang/include/flang/Runtime/temporary-stack.h
+index 3c1a4ea11..341b7de02 100644
+--- a/flang/include/flang/Runtime/temporary-stack.h
++++ b/flang/include/flang/Runtime/temporary-stack.h
+@@ -38,7 +38,8 @@ void RTNAME(PopValue)(void *opaquePtr, Descriptor &retValue);
+ // Return the i'th element into retValue (which must be the right size). An
+ // exact copy of this descriptor remains in this storage so this one should not
+ // be deallocated
+-void RTNAME(ValueAt)(void *opaquePtr, uint64_t i, Descriptor &retValue);
++void RTNAME(ValueAt)(void *opaquePtr, unsigned long long i,
++    Descriptor &retValue);
+ void RTNAME(DestroyValueStack)(void *opaquePtr);
+ 
+ // Stores descriptors value in a dynamically resizable data structure identified
+@@ -58,7 +59,8 @@ void RTNAME(PopDescriptor)(void *opaquePtr, Descriptor &retValue);
+ // Return the i'th element into retValue (which must be the right size). An
+ // exact copy of this descriptor remains in this storage so this one should not
+ // be deallocated
+-void RTNAME(DescriptorAt)(void *opaquePtr, uint64_t i, Descriptor &retValue);
++void RTNAME(DescriptorAt)(void *opaquePtr, unsigned long long i,
++    Descriptor &retValue);
+ void RTNAME(DestroyDescriptorStack)(void *opaquePtr);
+ 
+ } // extern "C"
