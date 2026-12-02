@@ -87,7 +87,8 @@ objects of different Emscripten versions do not always link.
 
 ## Building
 
-Needs a C++ compiler, cmake, ninja, python3, zstd, node and Emscripten (`emcc`) on the `PATH`.
+Needs a C++ compiler, cmake (newer than 3.22: CI uses 3.31), ninja, python3, zstd, node and Emscripten (`emcc`)
+on the `PATH`.
 
 ```bash
 ./build_toolchain.sh     # The compiler and its runtime. Hours on a small machine, 15 GB of disk.

@@ -22,6 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  CMAKE_VERSION: 3.31.6
   CCACHE_MAXSIZE: 3G
   # ccache compares the compiler by its content: its modification time changes with the runner image.
   CCACHE_COMPILERCHECK: content
@@ -50,8 +51,12 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential clang lld libstdc++-12-dev cmake ninja-build ccache git python3 \
+            build-essential clang lld libstdc++-12-dev ninja-build ccache git python3 \
             curl ca-certificates zstd xz-utils bzip2 file
+          # The cmake of the distribution (3.22) cannot configure the Fortran runtime library.
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v$CMAKE_VERSION/cmake-$CMAKE_VERSION-linux-x86_64.tar.gz" \
+            | tar -xzf - -C /opt
+          echo "/opt/cmake-$CMAKE_VERSION-linux-x86_64/bin" >> "$GITHUB_PATH"
           rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc \
             /host/opt/hostedtoolcache/CodeQL /host/usr/local/share/boost
           df -h /
